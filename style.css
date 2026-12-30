@@ -1,0 +1,280 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    background: #e5e7eb;
+    font-family: Arial, sans-serif;
+}
+
+.scene {
+    position: relative;
+    width: 900px;
+    max-width: 98vw;
+    height: 500px;
+    overflow: hidden;
+    border: 2px solid #000;
+    background: #fff;
+}
+
+.hud {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    min-width: 220px;
+    padding: 8px 28px;
+    text-align: center;
+    background: #fff;
+    border: 2px solid #000;
+}
+
+.title {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+#honey {
+    font-size: 26px;
+    font-weight: 700;
+    color: #b45309;
+}
+
+.pop {
+    position: absolute;
+    top: 12px;
+    right: -28px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #ca8a04;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.pop.on {
+    animation: popUp 0.8s ease-out forwards;
+}
+
+@keyframes popUp {
+    0% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-24px); }
+}
+
+.flower {
+    position: absolute;
+    left: 85px;
+    bottom: 0;
+    width: 120px;
+    height: 220px;
+    object-fit: contain;
+    z-index: 5;
+}
+
+.spark {
+    position: absolute;
+    left: 134px;
+    bottom: 165px;
+    z-index: 14;
+    font-size: 24px;
+    font-weight: 700;
+    color: #eab308;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.spark.on {
+    opacity: 1;
+}
+
+.bee {
+    position: absolute;
+    left: 690px;
+    top: 215px;
+    width: 78px;
+    height: 58px;
+    z-index: 12;
+    pointer-events: none;
+}
+
+.bee img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.pollen {
+    position: absolute;
+    left: 26px;
+    bottom: 2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #facc15;
+    border: 1px solid #000;
+    opacity: 0;
+}
+
+.pollen.on {
+    opacity: 1;
+}
+
+.tree-box {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 260px;
+    height: 460px;
+    z-index: 5;    
+}
+
+.tree {
+    position: absolute;
+    top: 122px;
+    right: 88px;
+    width: 110px;
+    height: 126px;
+    z-index: 10;
+    cursor: pointer;
+}
+
+.hive img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.bar-box {
+    position: absolute;
+    left: 15px;
+    bottom: -18px;
+    width: 80px;
+    height: 10px;
+    background: #fff;
+    border: 2px solid #000;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.bar-box.on {
+    opacity: 1;
+}
+
+.bar-fill {
+    width: 0%;
+    height: 100%;
+    background: #facc15;
+}
+
+.shop {
+    position: absolute;
+    left: 14px;
+    top: 14px;
+    z-index: 25;
+    width: 190px;
+    padding: 8px;
+    background: #fff;
+    border: 2px solid #000;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.shop-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.shop button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 8px;
+    font-weight: 700;
+    font-size: 13px;
+    background: #fde047;
+    border: 2px solid #000;
+    cursor: pointer;
+}
+
+.shop button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.controls {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    z-index: 25;
+    display: flex;
+    gap: 8px;
+}
+
+.controls button {
+    padding: 6px 14px;
+    font-weight: 700;
+    background: #000;
+    border: 2px solid #000;
+    cursor: pointer;
+}
+
+.controls button:hover {
+    background: #f3f3f6;
+}
+
+.confirm-box {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+}
+
+.confirm-box.on {
+    display: flex;
+}
+
+.confirm-card {
+    background: #fff;
+    border: 2px solid #000;
+    padding: 16px 20px;
+    text-align: center;
+    max-width: 280px;
+}
+
+.confirm-card p {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+.confirm-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.confirm-actions button {
+    padding: 6px 14px;
+    font-weight: 700;
+    border: 2px solid #000;
+    cursor: pointer;
+    background: #fff;
+}
+
+#confirmYes {
+    background: #fde047;
+}
