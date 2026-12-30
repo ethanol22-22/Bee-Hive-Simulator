@@ -24,3 +24,98 @@ const wipeBtn = document.getElementById("wipeBtn");
 const confirmBoxEl = document.getElementById("confirmBox");
 const confirmYesBtn = document.getElementById("confirmYes");
 const confirmNoBtn = document.getElementById("confirmNo");
+
+let state = {
+    honey: 0,
+    pollenLv: 1,
+    gatherLv: 1
+};
+
+let running = true;
+let phase = "toFlower";
+let t = 0;
+let lastTime = 0;
+
+function pollenCost() {
+    return Math.round(10 * Math.pow(1.6, state.pollenLv - 1));
+}
+
+function speedCost() {
+    return Math.round(15 * Math.pow(1.65, state.gatherLv - 1));
+}
+
+function saveGame() {
+    try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    } catch (_) {}
+}
+
+function loadGame() {
+    try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (typeof data.honey === "number") state.honey = Math.max(0, Math.floor(data.honey));
+        if (typeof data.pollenLv === "number") state.pollenLv = Math.max(1, Math.floor(data.pollenLv));
+        if (typeof data.gatherLv === "number") state.gatherLv = Math.max(1, Math.floor(data.gatherLv));
+    } catch (_) {}
+}
+
+function refreshUI() {
+    honeyEl.textContent = state.honey;
+
+    const totalLv = state.pollenLv + state.gatherLv - 1;
+    lvlLabelEl.textContent = 'Lv. ${totalLv}';
+
+    const pCost = pollenCost();
+    const sCost = speedCost();
+    pollenCostEl.textContent = pCost;
+    speedCostEl.textContent = sCost;
+
+    buyPollenBtn.disabled = state.honey < pCost;
+    buySpeedBtn.disabled = state.honey < sCost;
+
+    const scale = Math.min(1.35, 1 + (state.pollenLv - 1) * 0.05);
+    const bright = Math.min(1.35, 1 + (state.gatherLv - 1) * 0.06);
+    flowerEl.style.transform = 'scale(${scale})';
+    flowerEl.style.filter = 'brightness(${bright})';
+}
+
+function showPop(amount) {
+    popEl.textContent = '+${amount}';
+    popEl.classList.remove("on");
+    void popEl.offsetWidth;
+    popEl.classList.add("on");
+}
+
+function placeBee(x, y, faceRight, now) {
+    const bob = Math.sin(now * 0.012) * 5;
+    beeEl.style.left = '${x}px';
+    beeEl.style.top = '${y + bob}px';
+    beeEl.style.transform = 'scaleX(${faceRight ? -1 : 1})';
+}
+
+function step(now) {
+    if (!lastTime) lastTime = now;
+    const dt = now - lastTime;
+    lastTime = now;
+
+    if(running) {
+        const gatherFactor = Math.pow(0.85, state.gatherLv - 1);
+        let duration = 2200;
+
+        if (phase === "gather") duration = 700 * gatherFactor;
+        if (phase === "toHive") duration = 2100 * gatherFactor;
+        if (phase === "makeHoney") duration = 2100;
+
+        t += dt / duration;
+
+        if (phase === "toFlower") {
+            const p = Math.min(t, 1);
+            const x = HIVE.x + (FLOWER.x - HIVE.x) * p;
+            const y = HIVE.y + (FLOWER.y - HIVE.y) * p - Math.sin(p * Math.PI) * 35;
+            beeEl.style.opacity = "1";
+            placeBee(x, y, false, now);
+        }
+    }
+}
