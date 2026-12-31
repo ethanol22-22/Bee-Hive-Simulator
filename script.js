@@ -28,7 +28,7 @@ const buySpeedBtn = document.getElementById("buySpeed");
 const pollenCostEl = document.getElementById("pollenCost");
 const speedCostEl = document.getElementById("speedCost");
 
-const beeCoundLabelEl = document.getElementById("beeCountLabel");
+const beeCountLabelEl = document.getElementById("beeCountLabel");
 const buyHoneySpeedBtn = document.getElementById("buyHoneySpeed");
 const buyBeeBtn = document.getElementById("buyBee");
 const honeySpeedCostEl = document.getElementById("honeySpeedCost");
@@ -144,7 +144,7 @@ function refreshUI() {
     buySpeedBtn.disabled = state.honey < sCost;
     buyHoneySpeedBtn.disabled = state.honey < hCost;
 
-    beeCoundLabelEl.textContent = `${state.beeCount} / ${MAX_BEES}`;
+    beeCountLabelEl.textContent = `${state.beeCount} / ${MAX_BEES}`;
     if (state.beeCount >= MAX_BEES) {
         beeCostEl.textContent = "MAX";
         buyBeeBtn.disabled = true;
@@ -230,11 +230,11 @@ function step(now) {
                     bee.el.style.opacity = "0";
                     bee.pollenEl.classList.remove("on");
                 }
-            } else if (phase === "makeHoney") {
+            } else if (bee.phase === "makeHoney") {
                 const p = Math.min(bee.t, 1);
                 if (p > maxHoneyProgress) maxHoneyProgress = p;
 
-                if (t >= 1) {
+                if (bee.t >= 1) {
                     const gain = state.pollenLv;
                     state.honey += gain;
                     showPop(gain);
