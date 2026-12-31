@@ -8,7 +8,7 @@ const BEE_LANES = [
     { yOffset: 0, arc: 35, bobSpeed: 0.012 },
     { yOffset: -18, arc: 48, bobSpeed: 0.014 },
     { yOffset: 16, arc: 24, bobSpeed: 0.011 },
-    { yOffset: -32, arc: 58, bobSpeed: 0.013},
+    { yOffset: -32, arc: 58, bobSpeed: 0.013 },
 ];
 
 const sceneEl = document.getElementById("scene");
@@ -96,7 +96,7 @@ function createBee(index) {
     wrap.className = "bee";
 
     const img = document.createElement("img");
-    img.src - "bee.png";
+    img.src = "bee.png";
     img.alt = "bee";
 
     const pollen = document.createElement("div");
@@ -119,9 +119,9 @@ function syncBees() {
     while (bees.length < state.beeCount) {
         bees.push(createBee(bees.length));
     }
-    while (beeCost.length > state.beeCount) {
+    while (bees.length > state.beeCount) {
         const removed = bees.pop();
-        removed.el.removed();
+        removed.el.remove();
     }
 }
 
@@ -170,12 +170,12 @@ function getScaleX() {
     return sceneEl ? sceneEl.clientWidth / 900 : 1;
 }
 
-function placeBee(x, y, faceRight, now) {
-    const bob = Math.sin(now * beeCost.lane.bobSpeed) * 5;
+function placeBee(bee, x, y, faceRight, now) {
+    const bob = Math.sin(now * bee.lane.bobSpeed) * 5;
     const scaleX = getScaleX();
-    beeEl.style.left = `${x * scaleX}px`;
-    beeEl.style.top = `${y + bee.lane.yOffset + bob}px`;
-    beeEl.style.transform = `scaleX(${faceRight ? -1 : 1})`;
+    bee.el.style.left = `${x * scaleX}px`;
+    bee.el.style.top = `${y + bee.lane.yOffset + bob}px`;
+    bee.el.style.transform = `scaleX(${faceRight ? -1 : 1})`;
 }
 
 function step(now) {
@@ -198,19 +198,18 @@ function step(now) {
 
             bee.t += dt / duration;
 
-            if (phase === "toFlower") {
-                const p = Math.min(t, 1);
+            if (bee.phase === "toFlower") {
+                const p = Math.min(bee.t, 1);
                 const x = HIVE.x + (FLOWER.x - HIVE.x) * p;
                 const y = HIVE.y + (FLOWER.y - HIVE.y) * p - Math.sin(p * Math.PI) * bee.lane.arc;
-                beeEl.style.opacity = "1";
-                placeBee(x, y, false, now);
+                bee.el.style.opacity = "1";
+                placeBee(bee, x, y, false, now);
 
-                if (t >= 1) {
-                    phase = "gather";
-                    t = 0;
+                if (bee.t >= 1) {
+                    bee.phase = "gather";
+                    bee.t = 0;
                 }
-
-            } else if (phase === "gather") {
+            } else if (bee.phase === "gather") {
                 anyGathering = true;
                 placeBee(bee, FLOWER.x, FLOWER.y, false, now);
             
@@ -219,8 +218,8 @@ function step(now) {
                     bee.t = 0;
                     bee.pollenEl.classList.add("on");
                 }
-            } else if (phase === "toHive") {
-                const p = Math.min(t, 1);
+            } else if (bee.phase === "toHive") {
+                const p = Math.min(bee.t, 1);
                 const x = FLOWER.x + (HIVE.x - FLOWER.x) * p;
                 const y = FLOWER.y + (HIVE.y - FLOWER.y) * p - Math.sin(p * Math.PI) * (bee.lane.arc + 5);
                 placeBee(bee, x, y, true, now);
@@ -324,7 +323,7 @@ confirmYesBtn.addEventListener("click", () => {
     bees[0].t = 0;
     bees[0].el.style.opacity = "1";
     bees[0].pollenEl.classList.remove("on");
-    barBoxEl.classList.remove ("on");
+    barBoxEl.classList.remove("on");
     barFillEl.style.width = "0%";
     saveGame();
     refreshUI();
