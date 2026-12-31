@@ -102,7 +102,27 @@ function createBee(index) {
     const pollen = document.createElement("div");
     pollen.className = "pollen";
 
+    wrap.appendChild(img);
+    wrap.appendChild(pollen);
+    beesLayerEl.appendChild(wrap);
 
+    return {
+        el: wrap,
+        pollenEl: pollen,
+        lane: lane,
+        phase: "toFlower",
+        t: (index * 0.22) % 1
+    };
+}
+
+function syncBees() {
+    while (bees.length < state.beeCount) {
+        bees.push(createBee(bees.length));
+    }
+    while (beeCost.length > state.beeCount) {
+        const removed = bees.pop();
+        removed.el.removed();
+    }
 }
 
 function refreshUI() {
@@ -113,11 +133,25 @@ function refreshUI() {
 
     const pCost = pollenCost();
     const sCost = speedCost();
+    const hCost = honeySpeedCost();
+    const bCost = beeCost();
+
     pollenCostEl.textContent = pCost;
     speedCostEl.textContent = sCost;
+    honeySpeedCostEl.textContent = hCost;
 
     buyPollenBtn.disabled = state.honey < pCost;
     buySpeedBtn.disabled = state.honey < sCost;
+    buyHoneySpeedBtn.disabled = state.honey < hCost;
+
+    beeCoundLabelEl.textContent = `${state.beeCount} / ${MAX_BEES}`;
+    if (state.beeCount >= MAX_BEES) {
+        beeCostEl.textContent = "MAX";
+        buyBeeBtn.disabled = true;
+    } else {
+        beeCostEl.textContent = bCost;
+        buyBeeBtn.disabled = state.honey < bCost;
+    }
 
     const scale = Math.min(1.35, 1 + (state.pollenLv - 1) * 0.05);
     const bright = Math.min(1.35, 1 + (state.gatherLv - 1) * 0.06);
@@ -132,10 +166,15 @@ function showPop(amount) {
     popEl.classList.add("on");
 }
 
+function getScaleX() {
+    return sceneEl ? sceneEl.clientWidth / 900 : 1;
+}
+
 function placeBee(x, y, faceRight, now) {
-    const bob = Math.sin(now * 0.012) * 5;
-    beeEl.style.left = `${x}px`;
-    beeEl.style.top = `${y + bob}px`;
+    const bob = Math.sin(now * beeCost.lane.bobSpeed) * 5;
+    const scaleX = getScaleX();
+    beeEl.style.left = `${x * scaleX}px`;
+    beeEl.style.top = `${y + bee.lane.yOffset + bob}px`;
     beeEl.style.transform = `scaleX(${faceRight ? -1 : 1})`;
 }
 
@@ -146,65 +185,78 @@ function step(now) {
 
     if(running) {
         const gatherFactor = Math.pow(0.85, state.gatherLv - 1);
-        let duration = 2200;
+        const honeyFactor = Math.pow(0.85, state.honeyLv - 1);
 
-        if (phase === "gather") duration = 700 * gatherFactor;
-        if (phase === "toHive") duration = 2100 * gatherFactor;
-        if (phase === "makeHoney") duration = 2100;
+        let anyGathering = false;
+        let maxHoneyProgress = -1;
 
-        t += dt / duration;
+        for (const bee of bees) {
+            let duration = 2200;
+            if (bee.phase === "gather") duration = 700 * gatherFactor;
+            if (bee.phase === "toHive") duration = 2100 * gatherFactor;
+            if (bee.phase === "makeHoney") duration = 2100 * honeyFactor;
 
-        if (phase === "toFlower") {
-            const p = Math.min(t, 1);
-            const x = HIVE.x + (FLOWER.x - HIVE.x) * p;
-            const y = HIVE.y + (FLOWER.y - HIVE.y) * p - Math.sin(p * Math.PI) * 35;
-            beeEl.style.opacity = "1";
-            placeBee(x, y, false, now);
+            bee.t += dt / duration;
 
-            if (t >= 1) {
-                phase = "gather";
-                t = 0;
-                sparkEl.classList.add("on");
-            }
-        } else if (phase === "gather") {
-            placeBee(FLOWER.x, FLOWER.y, false, now);
-            if (t >= 1) {
-                phase = "toHive";
-                t = 0;
-                sparkEl.classList.remove("on");
-                pollenEl.classList.add("on");
-            }
-        } else if (phase === "toHive") {
-            const p = Math.min(t, 1);
-            const x = FLOWER.x + (HIVE.x - FLOWER.x) * p;
-            const y = FLOWER.y + (HIVE.y - FLOWER.y) * p - Math.sin(p * Math.PI) * 40;
-            placeBee(x, y, true, now);
-
-            if (t >=1) {
-                phase = "makeHoney";
-                t = 0;
-                beeEl.style.opacity = "0";
-                pollenEl.classList.remove("on");
-                barBoxEl.classList.add("on");
-                barFillEl.style.width = "0%";
-            }
-        } else if (phase === "makeHoney") {
-            const p = Math.min(t, 1);
-            barFillEl.style.width = `${p * 100}%`;
-
-            if (t >= 1) {
-                const gain = state.pollenLv;
-                state.honey += gain;
-                showPop(gain);
-                saveGame();
-                refreshUI();
-
-                barBoxEl.classList.remove("on");
-                barFillEl.style.width = "0%";
-                phase = "toFlower";
-                t = 0;
+            if (phase === "toFlower") {
+                const p = Math.min(t, 1);
+                const x = HIVE.x + (FLOWER.x - HIVE.x) * p;
+                const y = HIVE.y + (FLOWER.y - HIVE.y) * p - Math.sin(p * Math.PI) * bee.lane.arc;
                 beeEl.style.opacity = "1";
+                placeBee(x, y, false, now);
+
+                if (t >= 1) {
+                    phase = "gather";
+                    t = 0;
+                }
+
+            } else if (phase === "gather") {
+                anyGathering = true;
+                placeBee(bee, FLOWER.x, FLOWER.y, false, now);
+            
+                if (bee.t >= 1) {
+                    bee.phase = "toHive";
+                    bee.t = 0;
+                    bee.pollenEl.classList.add("on");
+                }
+            } else if (phase === "toHive") {
+                const p = Math.min(t, 1);
+                const x = FLOWER.x + (HIVE.x - FLOWER.x) * p;
+                const y = FLOWER.y + (HIVE.y - FLOWER.y) * p - Math.sin(p * Math.PI) * (bee.lane.arc + 5);
+                placeBee(bee, x, y, true, now);
+
+                if (bee.t >=1) {
+                    bee.phase = "makeHoney";
+                    bee.t = 0;
+                    bee.el.style.opacity = "0";
+                    bee.pollenEl.classList.remove("on");
+                }
+            } else if (phase === "makeHoney") {
+                const p = Math.min(bee.t, 1);
+                if (p > maxHoneyProgress) maxHoneyProgress = p;
+
+                if (t >= 1) {
+                    const gain = state.pollenLv;
+                    state.honey += gain;
+                    showPop(gain);
+                    saveGame();
+                    refreshUI();
+
+                    bee.phase = "toFlower";
+                    bee.t = 0;
+                    bee.el.style.opacity = "1";
+                }
             }
+        }
+
+        sparkEl.classList.toggle("on", anyGathering);
+
+        if (maxHoneyProgress >= 0) {
+            barBoxEl.classList.add("on");
+            barFillEl.style.width = `${maxHoneyProgress * 100}%`;
+        } else {
+            barBoxEl.classList.remove("on");
+            barFillEl.style.width = "0%";
         }
     }
 
@@ -229,6 +281,26 @@ buySpeedBtn.addEventListener("click", () => {
     refreshUI();
 });
 
+buyHoneySpeedBtn.addEventListener("click", () => {
+    const cost = honeySpeedCost();
+    if (state.honey < cost) return;
+    state.honey -= cost;
+    state.honeyLv += 1;
+    saveGame();
+    refreshUI();
+});
+
+buyBeeBtn.addEventListener("click", () => {
+    if (state.beeCount >= MAX_BEES) return;
+    const cost = beeCost();
+    if (state.honey < cost) return;
+    state.honey -= cost;
+    state.beeCount += 1;
+    syncBees();
+    saveGame();
+    refreshUI();
+});
+
 function togglePause() {
     running = !running;
     pauseBtn.textContent = running ? "Pause" : "Resume";
@@ -246,12 +318,20 @@ confirmNoBtn.addEventListener("click", () => {
 });
 
 confirmYesBtn.addEventListener("click", () => {
-    state = { honey: 0, pollenLv: 1, gatherLv:1 };
+    state = { honey: 0, pollenLv: 1, gatherLv:1, honeyLv:1, beeCount: 1 };
+    syncBees();
+    bees[0].phase = "toFlower";
+    bees[0].t = 0;
+    bees[0].el.style.opacity = "1";
+    bees[0].pollenEl.classList.remove("on");
+    barBoxEl.classList.remove ("on");
+    barFillEl.style.width = "0%";
     saveGame();
     refreshUI();
     confirmBoxEl.classList.remove("on");
 });
 
 loadGame();
+syncBees();
 refreshUI();
 requestAnimationFrame(step);
