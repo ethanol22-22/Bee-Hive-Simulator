@@ -21,6 +21,7 @@ const pollenEl = document.getElementById("pollen");
 const hiveEl = document.getElementById("hiveWrap");
 const barBoxEl = document.getElementById("barBox");
 const barFillEl = document.getElementById("barFill");
+const beesLayerEl = document.getElementById("beesLayer");
 
 const lvlLabelEl = document.getElementById("lvlLabel");
 const buyPollenBtn = document.getElementById("buyPollen");
