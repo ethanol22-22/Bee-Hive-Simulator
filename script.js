@@ -1,8 +1,17 @@
 const SAVE_KEY = "honey_game_save_v1";
+const MAX_BEES = 4;
 
 const HIVE = { x: 695, y: 210 };
 const FLOWER = { x: 145, y: 285 };
 
+const BEE_LANES = [
+    { yOffset: 0, arc: 35, bobSpeed: 0.012 },
+    { yOffset: -18, arc: 48, bobSpeed: 0.014 },
+    { yOffset: 16, arc: 24, bobSpeed: 0.011 },
+    { yOffset: -32, arc: 58, bobSpeed: 0.013},
+];
+
+const sceneEl = document.getElementById("scene");
 const honeyEl = document.getElementById("honey");
 const popEl = document.getElementById("pop");
 const flowerEl = document.getElementById("flowerImg");
@@ -18,9 +27,15 @@ const buyPollenBtn = document.getElementById("buyPollen");
 const buySpeedBtn = document.getElementById("buySpeed");
 const pollenCostEl = document.getElementById("pollenCost");
 const speedCostEl = document.getElementById("speedCost");
+
+const beeCoundLabelEl = document.getElementById("beeCountLabel");
+const buyHoneySpeedBtn = document.getElementById("buyHoneySpeed");
+const buyBeeBtn = document.getElementById("buyBee");
+const honeySpeedCostEl = document.getElementById("honeySpeedCost");
+const beeCostEl = document.getElementById("beeCost");
+
 const pauseBtn = document.getElementById("pauseBtn");
 const wipeBtn = document.getElementById("wipeBtn");
-
 const confirmBoxEl = document.getElementById("confirmBox");
 const confirmYesBtn = document.getElementById("confirmYes");
 const confirmNoBtn = document.getElementById("confirmNo");
@@ -28,12 +43,13 @@ const confirmNoBtn = document.getElementById("confirmNo");
 let state = {
     honey: 0,
     pollenLv: 1,
-    gatherLv: 1
+    gatherLv: 1,
+    honeyLv: 1,
+    beeCount: 1
 };
 
+let bees = [];
 let running = true;
-let phase = "toFlower";
-let t = 0;
 let lastTime = 0;
 
 function pollenCost() {
@@ -42,6 +58,14 @@ function pollenCost() {
 
 function speedCost() {
     return Math.round(15 * Math.pow(1.65, state.gatherLv - 1));
+}
+
+function honeySpeedCost() {
+    return Math.round(20 * Math.pow(1.65, state.honeyLv - 1));
+}
+
+function beeCost() {
+    return Math.round(35 * Math.pow(2.1, state.beeCount - 1));
 }
 
 function saveGame() {
@@ -58,7 +82,27 @@ function loadGame() {
         if (typeof data.honey === "number") state.honey = Math.max(0, Math.floor(data.honey));
         if (typeof data.pollenLv === "number") state.pollenLv = Math.max(1, Math.floor(data.pollenLv));
         if (typeof data.gatherLv === "number") state.gatherLv = Math.max(1, Math.floor(data.gatherLv));
+        if (typeof data.honeyLv === "number") state.honeyLv = Math.max(1, Math.floor(data.honeyLv));
+        if (typeof data.beeCount === "number") {
+            state.beeCount = Math.min(MAX_BEES, Math.max(1, Math.floor(data.beeCount)));
+        }
     } catch (_) {}
+}
+
+function createBee(index) {
+    const lane = BEE_LANES[index % BEE_LANES.length];
+
+    const wrap = document.createElement("div");
+    wrap.className = "bee";
+
+    const img = document.createElement("img");
+    img.src - "bee.png";
+    img.alt = "bee";
+
+    const pollen = document.createElement("div");
+    pollen.className = "pollen";
+
+
 }
 
 function refreshUI() {

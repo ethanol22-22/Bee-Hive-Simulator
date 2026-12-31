@@ -193,6 +193,19 @@ body {
     gap: 6px;
 }
 
+.hive-shop {
+    position: absolute;
+    right: 14px;
+    z-index: 25;
+    width: 190px;
+    padding: 8px;
+    background: #fff;
+    border: 2px solid #000;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
 .shop-head {
     display: flex;
     justify-content: space-between;
@@ -200,7 +213,8 @@ body {
     font-weight: 700;
 }
 
-.shop button {
+.shop button,
+.hive-shop button {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -212,7 +226,8 @@ body {
     cursor: pointer;
 }
 
-.shop button:disabled {
+.shop button:disabled,
+.hive-shop button:disabled {
     opacity: 0.45;
     cursor: not-allowed;
 }
