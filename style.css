@@ -196,6 +196,7 @@ body {
 .hive-shop {
     position: absolute;
     right: 14px;
+    top: 14px;
     z-index: 25;
     width: 190px;
     padding: 8px;
