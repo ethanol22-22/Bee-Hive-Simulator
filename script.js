@@ -65,7 +65,7 @@ function refreshUI() {
     honeyEl.textContent = state.honey;
 
     const totalLv = state.pollenLv + state.gatherLv - 1;
-    lvlLabelEl.textContent = 'Lv. ${totalLv}';
+    lvlLabelEl.textContent = `Lv. ${totalLv}`;
 
     const pCost = pollenCost();
     const sCost = speedCost();
@@ -77,12 +77,12 @@ function refreshUI() {
 
     const scale = Math.min(1.35, 1 + (state.pollenLv - 1) * 0.05);
     const bright = Math.min(1.35, 1 + (state.gatherLv - 1) * 0.06);
-    flowerEl.style.transform = 'scale(${scale})';
-    flowerEl.style.filter = 'brightness(${bright})';
+    flowerEl.style.transform = `scale(${scale})`;
+    flowerEl.style.filter = `brightness(${bright})`;
 }
 
 function showPop(amount) {
-    popEl.textContent = '+${amount}';
+    popEl.textContent = `+${amount}`;
     popEl.classList.remove("on");
     void popEl.offsetWidth;
     popEl.classList.add("on");
@@ -90,9 +90,9 @@ function showPop(amount) {
 
 function placeBee(x, y, faceRight, now) {
     const bob = Math.sin(now * 0.012) * 5;
-    beeEl.style.left = '${x}px';
-    beeEl.style.top = '${y + bob}px';
-    beeEl.style.transform = 'scaleX(${faceRight ? -1 : 1})';
+    beeEl.style.left = `${x}px`;
+    beeEl.style.top = `${y + bob}px`;
+    beeEl.style.transform = `scaleX(${faceRight ? -1 : 1})`;
 }
 
 function step(now) {
@@ -124,7 +124,7 @@ function step(now) {
             }
         } else if (phase === "gather") {
             placeBee(FLOWER.x, FLOWER.y, false, now);
-            if (t<= 1) {
+            if (t >= 1) {
                 phase = "toHive";
                 t = 0;
                 sparkEl.classList.remove("on");
@@ -146,7 +146,7 @@ function step(now) {
             }
         } else if (phase === "makeHoney") {
             const p = Math.min(t, 1);
-            barFillEl.style.width = '${p * 100}%';
+            barFillEl.style.width = `${p * 100}%`;
 
             if (t >= 1) {
                 const gain = state.pollenLv;
@@ -173,16 +173,16 @@ buyPollenBtn.addEventListener("click", () => {
     state.honey -= cost;
     state.pollenLv += 1;
     saveGame();
-    refreshUI;
+    refreshUI();
 });
 
 buySpeedBtn.addEventListener("click", () => {
     const cost = speedCost();
     if (state.honey < cost) return;
     state.honey -= cost;
-    state.pollenLv += 1;
+    state.gatherLv += 1;
     saveGame();
-    refreshUI;
+    refreshUI();
 });
 
 function togglePause() {

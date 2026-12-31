@@ -136,6 +136,12 @@ body {
 
 .tree {
     position: absolute;
+    right: 0;
+    bottom: 0;
+}
+
+.hive {
+    position: absolute;
     top: 122px;
     right: 88px;
     width: 110px;
@@ -224,7 +230,7 @@ body {
 .controls button {
     padding: 6px 14px;
     font-weight: 700;
-    background: #000;
+    background: #fff;
     border: 2px solid #000;
     cursor: pointer;
 }
