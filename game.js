@@ -116,6 +116,98 @@ function step(now) {
             const y = HIVE.y + (FLOWER.y - HIVE.y) * p - Math.sin(p * Math.PI) * 35;
             beeEl.style.opacity = "1";
             placeBee(x, y, false, now);
+
+            if (t >= 1) {
+                phase = "gather";
+                t = 0;
+                sparkEl.classList.add("on");
+            }
+        } else if (phase === "gather") {
+            placeBee(FLOWER.x, FLOWER.y, false, now);
+            if (t<= 1) {
+                phase = "toHive";
+                t = 0;
+                sparkEl.classList.remove("on");
+                pollenEl.classList.add("on");
+            }
+        } else if (phase === "toHive") {
+            const p = Math.min(t, 1);
+            const x = FLOWER.x + (HIVE.x - FLOWER.x) * p;
+            const y = FLOWER.y + (HIVE.y - FLOWER.y) * p - Math.sin(p * Math.PI) * 40;
+            placeBee(x, y, true, now);
+
+            if (t >=1) {
+                phase = "makeHoney";
+                t = 0;
+                beeEl.style.opacity = "0";
+                pollenEl.classList.remove("on");
+                barBoxEl.classList.add("on");
+                barFillEl.style.width = "0%";
+            }
+        } else if (phase === "makeHoney") {
+            const p = Math.min(t, 1);
+            barFillEl.style.width = '${p * 100}%';
+
+            if (t >= 1) {
+                const gain = state.pollenLv;
+                state.honey += gain;
+                showPop(gain);
+                saveGame();
+                refreshUI();
+
+                barBoxEl.classList.remove("on");
+                barFillEl.style.width = "0%";
+                phase = "toFlower";
+                t = 0;
+                beeEl.style.opacity = "1";
+            }
         }
     }
+
+    requestAnimationFrame(step);
 }
+
+buyPollenBtn.addEventListener("click", () => {
+    const cost = pollenCost();
+    if (state.honey < cost) return;
+    state.honey -= cost;
+    state.pollenLv += 1;
+    saveGame();
+    refreshUI;
+});
+
+buySpeedBtn.addEventListener("click", () => {
+    const cost = speedCost();
+    if (state.honey < cost) return;
+    state.honey -= cost;
+    state.pollenLv += 1;
+    saveGame();
+    refreshUI;
+});
+
+function togglePause() {
+    running = !running;
+    pauseBtn.textContent = running ? "Pause" : "Resume";
+}
+
+pauseBtn.addEventListener("click", togglePause);
+hiveEl.addEventListener("click", togglePause);
+
+wipeBtn.addEventListener("click", () => {
+    confirmBoxEl.classList.add("on");
+});
+
+confirmNoBtn.addEventListener("click", () => {
+    confirmBoxEl.classList.remove("on");
+});
+
+confirmYesBtn.addEventListener("click", () => {
+    state = { honey: 0, pollenLv: 1, gatherLv:1 };
+    saveGame();
+    refreshUI();
+    confirmBoxEl.classList.remove("on");
+});
+
+loadGame();
+refreshUI();
+requestAnimationFrame(step);
