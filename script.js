@@ -1,5 +1,7 @@
+const { act } = require("react");
+
 const SAVE_KEY = "honey_game_save_v1";
-const MAX_BEES = 4;
+const BASE_MAX_BEES = 4;
 
 const HIVE = { x: 695, y: 210 };
 const FLOWER = { x: 145, y: 285 };
@@ -52,7 +54,7 @@ const saveStatusEl = document.getElementById("saveStatus");
 const rebirthModalEl = document.getElementById("rebirthModal");
 const perkHoneyBtn = document.getElementById("perkHoneyBtn");
 const perkBeeBtn = document.getElementById("perkBeeBtn");
-const rebrithCancelBtn = document.getElementById("rebirthCancelBtn");
+const rebirthCancelBtn = document.getElementById("rebirthCancelBtn");
 
 const wipeBtn = document.getElementById("wipeBtn");
 const confirmBoxEl = document.getElementById("confirmBox");
@@ -68,7 +70,7 @@ function defaultState() {
         beeCount: 1,
         rebirths: 0,
         honeyPerks: 0,
-        beePerk: 0,
+        beePerks: 0,
         totalHoneyEarned: 0,
         totalRebirths: 0
     };
@@ -84,7 +86,7 @@ let activeEvent = null;
 let eventRemainingSec = 0;
 let nextEventInSec = 25;
 
-function getMaxBee() {
+function getMaxBees() {
     return BASE_MAX_BEES + state.beePerks;
 }
 
@@ -98,7 +100,7 @@ function formatNum(n) {
         { v: 1e6, s: "M" },
         { v: 1e3, s: "K" }
     ];
-    for (const u of unity) {
+    for (const u of units) {
         if (abs >= u.v) {
             const val = n / u.v;
             return `${val >= 100 ? val.toFixed(0) : val.toFixed(1)}${u.s}`;
@@ -128,18 +130,18 @@ function rebirthCost() {
 }
 
 function rebirthMultiplier() {
-    return 1 + state.rebirths * 0.5;
+    return 1 + state.honeyPerks * 0.5;
 }
 
 function getCycleSeconds() {
     const gatherFactor = Math.pow(0.85, state.gatherLv - 1) * (activeEvent === "bloom" ? 0.65 : 1);
     const honeyFactor = Math.pow(0.85, state.honeyLv - 1) * (activeEvent === "rush" ? 0.6 : 1);
-    return 2.2 + 0.7 * gatherFactor + 2.1 * gatherFactor + 2.1 * gatherFactor;
+    return 2.2 + 0.7 * gatherFactor + 2.1 * gatherFactor + 2.1 * honeyFactor;
 }
 
 function getHoneyPerSec() {
     const payout = state.pollenLv * rebirthMultiplier();
-    return 1 + state.honeyPerks * 0.5;
+    return (state.beeCount * payout) / getCycleSeconds();
 }
 
 function saveGame() {
@@ -152,7 +154,7 @@ function applyImportedData(data) {
     const base = defaultState();
     state = {
         honey: typeof data.honey === "number" ? Math.max(0, Math.floor(data.honey)) : base.honey,
-        pollenLv: typeof data.pollenLv === "number" ? Math.max(1, Math.floor(data.pollenLv)) : base.honey,
+        pollenLv: typeof data.pollenLv === "number" ? Math.max(1, Math.floor(data.pollenLv)) : base.pollenLv,
         gatherLv: typeof data.gatherLv === "number" ? Math.max(1, Math.floor(data.gatherLv)) : base.gatherLv,
         honeyLv: typeof data.honeyLv === "number" ? Math.max(1, Math.floor(data.honeyLv)) : base.honeyLv,
         honeyPerks: typeof data.honeyPerks === "number" ? Math.max(0, Math.floor(data.honeyPerks)) : base.honeyPerks,
@@ -164,24 +166,17 @@ function applyImportedData(data) {
     };
     const maxBees = getMaxBees();
     const rawBees = typeof data.beeCount === "number" ? Math.floor(data.beeCount) : 1;
-    state.beeCount = Math.min
+    state.beeCount = Math.min(maxBees, Math.max(1, rawBees));
+    if (state.totalHoneyEarned < state.honey) state.totalHoneyEarned = state.honey;
+    if (state.totalRebirths < state.rebirths) state.totalRebirths = state.rebirths;
 }
 
 function loadGame() {
     try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        if (!raw) return;
-        const data = JSON.parse(raw);
-        if (typeof data.honey === "number") state.honey = Math.max(0, Math.floor(data.honey));
-        if (typeof data.pollenLv === "number") state.pollenLv = Math.max(1, Math.floor(data.pollenLv));
-        if (typeof data.gatherLv === "number") state.gatherLv = Math.max(1, Math.floor(data.gatherLv));
-        if (typeof data.honeyLv === "number") state.honeyLv = Math.max(1, Math.floor(data.honeyLv));
-        if (typeof data.beeCount === "number") {
-            state.beeCount = Math.min(MAX_BEES, Math.max(1, Math.floor(data.beeCount)));
-        }
-        if (typeof data.rebirths === "number") {
-            state.rebirths = Math.max(0, Math.floor(data.rebirths));
-        }
+       const raw = localStorage.getItem(SAVE_KEY);
+       if (!raw) return;
+       const data = JSON.parse(raw);
+       applyImportedData(data);
     } catch (_) {}
 }
 
@@ -222,7 +217,8 @@ function syncBees() {
 }
 
 function refreshUI() {
-    honeyEl.textContent = state.honey;
+    const maxBees = getMaxBees();
+    honeyEl.textContent = formatNum(state.honey);
 
     const totalLv = state.pollenLv + state.gatherLv - 1;
     lvlLabelEl.textContent = `Lv. ${totalLv}`;
@@ -234,26 +230,36 @@ function refreshUI() {
     const rCost = rebirthCost();
     const mult = rebirthMultiplier();
 
-    pollenCostEl.textContent = pCost;
-    speedCostEl.textContent = sCost;
-    honeySpeedCostEl.textContent = hCost;
+    pollenCostEl.textContent = formatNum(pCost);
+    speedCostEl.textContent = formatNum(sCost);
+    honeySpeedCostEl.textContent = formatNum(hCost);
 
     buyPollenBtn.disabled = state.honey < pCost;
     buySpeedBtn.disabled = state.honey < sCost;
     buyHoneySpeedBtn.disabled = state.honey < hCost;
 
     beeCountLabelEl.textContent = `${state.beeCount} / ${MAX_BEES}`;
-    if (state.beeCount >= MAX_BEES) {
+    if (state.beeCount >= maxBees) {
         beeCostEl.textContent = "MAX";
         buyBeeBtn.disabled = true;
     } else {
-        beeCostEl.textContent = bCost;
+        beeCostEl.textContent = formatNum(bCost);
         buyBeeBtn.disabled = state.honey < bCost;
     }
 
     rebirthInfoEl.textContent = `Rebirth ${state.rebirths} (${mult}x)`;
-    rebirthBtn.textContent = `Rebirth (${rCost})`;
+    rebirthBtn.textContent = `Rebirth (${formatNum(rCost)})`;
     rebirthBtn.disabled = state.honey < rCost;
+
+    if (rateInfoEl) rateInfoEl.textContent = `${formatNum(getHoneyPerSec())}/s`;
+    if (eventInfoEl) {
+        if (activeEvent === "bloom") {
+            eventInfoEl.textContent = `Super Bloom (${Math.ceil(eventRemainingSec)}s)`;
+        } else if (activeEvent === "rush") {
+            eventInfoEl.textContent = `Hive Rush (${Math.ceil(eventRemainingSec)}s)`;
+        } else
+            eventInfoEl.textContent = "";
+    }
 
     const scale = Math.min(1.35, 1 + (state.pollenLv - 1) * 0.05);
     const bright = Math.min(1.35, 1 + (state.gatherLv - 1) * 0.06);
@@ -262,7 +268,7 @@ function refreshUI() {
 }
 
 function showPop(amount) {
-    popEl.textContent = `+${amount}`;
+    popEl.textContent = `+${formatNum(amount)}`;
     popEl.classList.remove("on");
     void popEl.offsetWidth;
     popEl.classList.add("on");
@@ -280,14 +286,34 @@ function placeBee(bee, x, y, faceRight, now) {
     bee.el.style.transform = `scaleX(${faceRight ? -1 : 1})`;
 }
 
+function updateEvents(dtSec) {
+    if (activeEvent) {
+        eventRemainingSec -= dtSec;
+        if (eventRemainingSec <= 0) {
+            activeEvent = null;
+            eventRemainingSec = 0;
+            nextEventInSec = 25 + Math.random() * 20;
+        }
+    } else {
+        nextEventInSec -= dtSec;
+        if (nextEventInSec <= 0) {
+            activeEvent = Math.random() < 0.5 ? "bloom" : "rush";
+            eventRemainingSec = 15;
+        }
+    }
+}
+
 function step(now) {
     if (!lastTime) lastTime = now;
-    const dt = now - lastTime;
+    const dt = Math.min(100, now - lastTime);
     lastTime = now;
 
     if(running) {
-        const gatherFactor = Math.pow(0.85, state.gatherLv - 1);
-        const honeyFactor = Math.pow(0.85, state.honeyLv - 1);
+        const dtSec = dt / 1000;
+        updateEvents(dtSec);
+
+        const gatherFactor = Math.pow(0.85, state.gatherLv - 1) * (activeEvent === "bloom" ? 0.65 : 1);
+        const honeyFactor = Math.pow(0.85, state.honeyLv - 1) * (activeEvent === "rush" ? 0.6 : 1);
 
         let anyGathering = false;
         let maxHoneyProgress = -1;
@@ -339,6 +365,7 @@ function step(now) {
                 if (bee.t >= 1) {
                     const gain = Math.round(state.pollenLv * rebirthMultiplier());
                     state.honey += gain;
+                    state.totalHoneyEarned += gain;
                     showPop(gain);
                     saveGame();
                     refreshUI();
@@ -359,6 +386,8 @@ function step(now) {
             barBoxEl.classList.remove("on");
             barFillEl.style.width = "0%";
         }
+
+        refreshUI();
     }
 
     requestAnimationFrame(step);
@@ -392,7 +421,7 @@ buyHoneySpeedBtn.addEventListener("click", () => {
 });
 
 buyBeeBtn.addEventListener("click", () => {
-    if (state.beeCount >= MAX_BEES) return;
+    if (state.beeCount >= getMaxBees()) return;
     const cost = beeCost();
     if (state.honey < cost) return;
     state.honey -= cost;
@@ -403,27 +432,25 @@ buyBeeBtn.addEventListener("click", () => {
 });
 
 rebirthBtn.addEventListener("click", () => {
+    if (state.honey < rebirthCost()) return;
+    if (rebirthModalEl) rebirthModalEl.classList.add("on");
+});
+
+if (rebirthCancelBtn && rebirthModalEl) {
+    rebirthCancelBtn.addEventListener("click", () => {
+        rebirthModalEl.classList.remove("on");
+    });
+}
+
+function completeRebirth(perk) {
     const cost = rebirthCost();
     if (state.honey < cost) return;
 
     state.rebirths += 1;
-    state.honey = 0;
-    state.pollenLv = 1;
-    state.gatherLv = 1;
-    state.honeyLv = 1;
-    state.beeCount = 1;
-
-    syncBees();
-    bees[0].phase = "toFlower";
-    bees[0].t = 0;
-    bees[0].el.style.opacity = "1";
-    bees[0].pollenEl.classList.remove("on");
-    barBoxEl.classList.remove("on");
-    barFillEl.style.width = "0%";
-
-    saveGame();
-    refreshUI();
-});
+    state.totalRebirths += 1;
+    if (perk === "honey") state.honeyPerks += 1;
+    if (perk === "bee") state.beePerks += 1;
+}
 
 function togglePause() {
     running = !running;
