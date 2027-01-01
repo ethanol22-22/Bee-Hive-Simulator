@@ -11,7 +11,9 @@
         <div class="hud">
             <div class="title">Honey Count</div>
             <div id="honey">0</div>
+            <div id="rateInfo" class="rate-info">0.0/s</div>
             <div id="rebirthInfo" class="rebirth-info">Rebirth 0 (1x)</div>
+            <div id = "eventInfo" class="event-info"></div>
             <div id="pop" class="pop">+1</div>
         </div>
 
@@ -61,11 +63,37 @@
         <div class="controls">
             <button id="rebirthBtn" type="button" disabled>Rebirth (500)</button>
             <button id="pauseBtn" type="button">Pause</button>
+            <button id="statsBtn" type="button">Stats & Save</button>
             <button id="wipeBtn" type="button">Reset</button>
         </div>
 
-        <div id="confirmBox" class="confirm-box">
-            <div class="confirm-card">
+        <div id="rebirthModal" class="modal-box">
+            <div class="modal-card">
+                <p>Choose a Rebirth Perk</p>
+                <div class="perk-actions">
+                    <button id="perkHoneyBtn" type="button">+0.5x Honey Gain</button>
+                    <button id="perkBeeBtn" type="button">+1 Max Bee</button>
+                </div>
+                <button id="rebirthCancelBtn" type="button" class="secondary-btn">Cancel</button>
+            </div>
+        </div>
+        
+        <div id="statsModal" class="modal-box">
+            <div class="modal-card wide">
+                <p>Stats & Save Data</p>
+                <div id="saveBox" class="stats-body"></div>
+                <textarea id="saveBox" class="save-box" rows="4" spellcheck="false"></textarea>
+                <div class="modal-actions">
+                    <button id="exportBtn" type="button">Export</button>
+                    <button id="importBtn" type="button">Import</button>
+                    <button id="statsCloseBtn" type="button">Close</button>
+                </div>
+                <div id="saveStatus" class="save-status"></div>
+            </div>
+        </div>
+
+        <div id="confirmBox" class="modal-box">
+            <div class="modal-card">
                 <p>Are you sure you want to reset your save?</p>
                 <div class="confirm-actions">
                     <button id="confirmYes" type="button">Yes</button>
