@@ -1,5 +1,3 @@
-const { act } = require("react");
-
 const SAVE_KEY = "honey_game_save_v1";
 const BASE_MAX_BEES = 4;
 
@@ -238,7 +236,7 @@ function refreshUI() {
     buySpeedBtn.disabled = state.honey < sCost;
     buyHoneySpeedBtn.disabled = state.honey < hCost;
 
-    beeCountLabelEl.textContent = `${state.beeCount} / ${MAX_BEES}`;
+    beeCountLabelEl.textContent = `${state.beeCount} / ${maxBees}`;
     if (state.beeCount >= maxBees) {
         beeCostEl.textContent = "MAX";
         buyBeeBtn.disabled = true;
@@ -257,10 +255,10 @@ function refreshUI() {
             eventInfoEl.textContent = `Super Bloom (${Math.ceil(eventRemainingSec)}s)`;
         } else if (activeEvent === "rush") {
             eventInfoEl.textContent = `Hive Rush (${Math.ceil(eventRemainingSec)}s)`;
-        } else
+        } else {
             eventInfoEl.textContent = "";
     }
-
+}
     const scale = Math.min(1.35, 1 + (state.pollenLv - 1) * 0.05);
     const bright = Math.min(1.35, 1 + (state.gatherLv - 1) * 0.06);
     flowerEl.style.transform = `scale(${scale})`;
@@ -450,6 +448,73 @@ function completeRebirth(perk) {
     state.totalRebirths += 1;
     if (perk === "honey") state.honeyPerks += 1;
     if (perk === "bee") state.beePerks += 1;
+
+    state.honey = 0;
+    state.pollenLv = 1;
+    state.gatherLv = 1;
+    state.honeyLv = 1;
+    state.beeCount = 1;
+
+    syncBees();
+    bees[0].phase = "toFlower";
+    bees[0].t = 0;
+    bees[0].el.style.opacity = "1";
+    bees[0].pollenEl.classList.remove("on");
+    barBoxEl.classList.remove("on");
+    barFillEl.style.width = "0%";
+
+    if (rebirthModalEl) rebirthModalEl.classList.remove("on");
+    saveGame();
+    refreshUI();
+}
+
+if (perkHoneyBtn) perkHoneyBtn.addEventListener("click", () => completeRebirth("honey"));
+if (perkBeeBtn) perkBeeBtn.addEventListener("click", () => completeRebirth("bee"));
+
+function renderStatsModal() {
+    if (!statsBodyEl || !saveboxEl) return;
+    statsBodyEl.innerHTML = [
+        `Total Honey Earned: <b>${formatNum(state.totalHoneyEarned)}</b>`,
+        `Total Rebirths: <b>${state.totalRebirths}</b>`,
+        `Honey Perks (+0.5x each): <b>${state.honeyPerks}</b>`,
+        `Bee Perks (+1 max each): <b>${state.beePerks}</b>`,
+        `Current Rate: <b>${formatNum(getHoneyPerSec())}/s</b>`
+    ].join("<br>");
+    saveboxEl.value = JSON.stringify(state);
+    if (saveStatusEl) saveStatusEl.textContent = "";
+}
+
+if (statsBtn && statsModalEl) {
+    statsBtn.addEventListener("click", () => {
+        renderStatsModal();
+        statsModalEl.classList.add("on");
+    });
+}
+if (statsCloseBtn && statsModalEl) {
+    statsCloseBtn.addEventListener("click", () => statsModalEl.classList.remove("on"));
+    }
+if (exportBtn && saveboxEl) {
+    exportBtn.addEventListener("click", () => {
+        saveboxEl.value = JSON.stringify(state);
+        saveboxEl.select();
+        navigator.clipboard?.writeText(saveboxEl.value).catch(() => {});
+        if (saveStatusEl) saveStatusEl.textContent = "Save JSON exported.";
+    });
+}
+if (importBtn && saveboxEl) {
+    importBtn.addEventListener("click", () => {
+        try {
+            const parsed = JSON.parse(saveboxEl.value.trim());
+            applyImportedData(parsed);
+            syncBees();
+            saveGame();
+            refreshUI();
+            renderStatsModal();
+            if (saveStatusEl) saveStatusEl.textContent = "Save imported.";
+        } catch (_) {
+            if (saveStatusEl) saveStatusEl.textContent = "Invalid JSON save.";
+        }
+    });
 }
 
 function togglePause() {
@@ -469,7 +534,9 @@ confirmNoBtn.addEventListener("click", () => {
 });
 
 confirmYesBtn.addEventListener("click", () => {
-    state = { honey: 0, pollenLv: 1, gatherLv:1, honeyLv:1, beeCount: 1, rebirths: 0 };
+    state = defaultState();
+    activeEvent = null;
+    eventRemainingSec = 0;
     syncBees();
     bees[0].phase = "toFlower";
     bees[0].t = 0;
