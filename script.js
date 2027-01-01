@@ -44,23 +44,68 @@ const statsBtn = document.getElementById("statsBtn");
 const statsModalEl = document.getElementById("statsModal");
 const statsBodyEl = document.getElementById("statsBody");
 const saveboxEl = document.getElementById("savebox");
+const exportBtn = document.getElementById("export");
+const importBtn = document.getElementById("import");
+const statsCloseBtn = document.getElementById("statsCloseBtn");
+const saveStatusEl = document.getElementById("saveStatus");
+
+const rebirthModalEl = document.getElementById("rebirthModal");
+const perkHoneyBtn = document.getElementById("perkHoneyBtn");
+const perkBeeBtn = document.getElementById("perkBeeBtn");
+const rebrithCancelBtn = document.getElementById("rebirthCancelBtn");
+
 const wipeBtn = document.getElementById("wipeBtn");
 const confirmBoxEl = document.getElementById("confirmBox");
 const confirmYesBtn = document.getElementById("confirmYes");
 const confirmNoBtn = document.getElementById("confirmNo");
 
-let state = {
-    honey: 0,
-    pollenLv: 1,
-    gatherLv: 1,
-    honeyLv: 1,
-    beeCount: 1,
-    rebirths: 0
-};
+function defaultState() {
+    return {
+        honey: 0,
+        pollenLv: 1,
+        gatherLv: 1,
+        honeyLv: 1,
+        beeCount: 1,
+        rebirths: 0,
+        honeyPerks: 0,
+        beePerk: 0,
+        totalHoneyEarned: 0,
+        totalRebirths: 0
+    };
+}
+
+let state = defaultState();
 
 let bees = [];
 let running = true;
 let lastTime = 0;
+
+let activeEvent = null;
+let eventRemainingSec = 0;
+let nextEventInSec = 25;
+
+function getMaxBee() {
+    return BASE_MAX_BEES + state.beePerks;
+}
+
+function formatNum(n) {
+    if (!Number.isFinite(n)) return "0";
+    const abs = Math.abs(n);
+    if (abs < 1000) return String(Math.floor(n));
+    const units = [
+        { v: 1e12, s: "T" },
+        { v: 1e9, s: "B" },
+        { v: 1e6, s: "M" },
+        { v: 1e3, s: "K" }
+    ];
+    for (const u of unity) {
+        if (abs >= u.v) {
+            const val = n / u.v;
+            return `${val >= 100 ? val.toFixed(0) : val.toFixed(1)}${u.s}`;
+        }
+    }
+    return String(Math.floor(n));
+}  
 
 function pollenCost() {
     return Math.round(10 * Math.pow(1.6, state.pollenLv - 1));
@@ -86,10 +131,40 @@ function rebirthMultiplier() {
     return 1 + state.rebirths * 0.5;
 }
 
+function getCycleSeconds() {
+    const gatherFactor = Math.pow(0.85, state.gatherLv - 1) * (activeEvent === "bloom" ? 0.65 : 1);
+    const honeyFactor = Math.pow(0.85, state.honeyLv - 1) * (activeEvent === "rush" ? 0.6 : 1);
+    return 2.2 + 0.7 * gatherFactor + 2.1 * gatherFactor + 2.1 * gatherFactor;
+}
+
+function getHoneyPerSec() {
+    const payout = state.pollenLv * rebirthMultiplier();
+    return 1 + state.honeyPerks * 0.5;
+}
+
 function saveGame() {
     try {
         localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     } catch (_) {}
+}
+
+function applyImportedData(data) {
+    const base = defaultState();
+    state = {
+        honey: typeof data.honey === "number" ? Math.max(0, Math.floor(data.honey)) : base.honey,
+        pollenLv: typeof data.pollenLv === "number" ? Math.max(1, Math.floor(data.pollenLv)) : base.honey,
+        gatherLv: typeof data.gatherLv === "number" ? Math.max(1, Math.floor(data.gatherLv)) : base.gatherLv,
+        honeyLv: typeof data.honeyLv === "number" ? Math.max(1, Math.floor(data.honeyLv)) : base.honeyLv,
+        honeyPerks: typeof data.honeyPerks === "number" ? Math.max(0, Math.floor(data.honeyPerks)) : base.honeyPerks,
+        beePerks: typeof data.beePerks === "number" ? Math.max(0, Math.floor(data.beePerks)) : base.beePerks,
+        rebirths: typeof data.rebirths === "number" ? Math.max(0, Math.floor(data.rebirths)) : base.rebirths,
+        totalHoneyEarned: typeof data.totalHoneyEarned === "number" ? Math.max(0, Math.floor(data.totalHoneyEarned)) : base.totalHoneyEarned,
+        totalRebirths: typeof data.totalRebirths === "number" ? Math.max(0, Math.floor(data.totalRebirths)) : base.totalRebirths,
+        beeCount: 1
+    };
+    const maxBees = getMaxBees();
+    const rawBees = typeof data.beeCount === "number" ? Math.floor(data.beeCount) : 1;
+    state.beeCount = Math.min
 }
 
 function loadGame() {
