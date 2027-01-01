@@ -76,7 +76,7 @@ function rebirthCost() {
     return Math.round(500 * Math.pow(3, state.rebirths));
 }
 
-function rebirthMuitiplier() {
+function rebirthMultiplier() {
     return 1 + state.rebirths * 0.5;
 }
 
@@ -151,7 +151,7 @@ function refreshUI() {
     const hCost = honeySpeedCost();
     const bCost = beeCost();
     const rCost = rebirthCost();
-    const mult = rebirthMuitiplier();
+    const mult = rebirthMultiplier();
 
     pollenCostEl.textContent = pCost;
     speedCostEl.textContent = sCost;
@@ -256,7 +256,7 @@ function step(now) {
                 if (p > maxHoneyProgress) maxHoneyProgress = p;
 
                 if (bee.t >= 1) {
-                    const gain = Math.round(state.pollenLv * rebirthMuitiplier);
+                    const gain = Math.round(state.pollenLv * rebirthMultiplier());
                     state.honey += gain;
                     showPop(gain);
                     saveGame();
@@ -340,7 +340,7 @@ rebirthBtn.addEventListener("click", () => {
     barBoxEl.classList.remove("on");
     barFillEl.style.width = "0%";
 
-    saveGame()
+    saveGame();
     refreshUI();
 });
 
