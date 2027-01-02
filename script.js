@@ -93,6 +93,13 @@ function formatNum(n) {
     const abs = Math.abs(n);
     if (abs < 1000) return String(Math.floor(n));
     const units = [
+        { v: 1e33, s: "Dc" },
+        { v: 1e30, s: "No" },
+        { v: 1e27, s: "Oc" },
+        { v: 1e24, s: "Sp" },
+        { v: 1e21, s: "Sx" },
+        { v: 1e18, s: "Qi" },
+        { v: 1e15, s: "Qa" },
         { v: 1e12, s: "T" },
         { v: 1e9, s: "B" },
         { v: 1e6, s: "M" },
@@ -178,8 +185,27 @@ function loadGame() {
     } catch (_) {}
 }
 
+function getBeeLane(index) {
+    const base = BEE_LANES[index % BEE_LANES.length];
+    const extraIndex = Math.floor(index / BEE_LANES.length);
+    if (extraIndex === 0) {
+        return { ...base };
+    }
+
+    const tier = Math.ceil(extraIndex / 2);
+    const direction = extraIndex % 2 === 1 ? - 1 : 1;
+    const ySpread = direction * tier * 11;
+    const arcSpread = direction * tier * 7;
+
+    return {
+        yOffset: base.yOffset + ySpread,
+        arc: Math.max(14, base.arc + arcSpread),
+        bobSpeed: Math.max(0.006, base.bobSpeed + (extraIndex % 3 - 1) * 0.001)
+    };
+}
+
 function createBee(index) {
-    const lane = BEE_LANES[index % BEE_LANES.length];
+    const lane = getBeeLane(index);
 
     const wrap = document.createElement("div");
     wrap.className = "bee";
